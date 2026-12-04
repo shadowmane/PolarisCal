@@ -49,11 +49,19 @@ jobs:
           }
           id=$(find_id)
           if [ -z "$id" ]; then
-            gh release create "$tag" --draft --target "$GITHUB_SHA" \
-              --title "PolarisCal $tag" \
-              --notes "See the commits since the previous release for what changed."
-            id=$(find_id)
+            # The id comes from the create call itself: a new draft can take a moment to
+            # show up in the release list.
+            id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" \
+              -f name="PolarisCal $tag" \
+              -f body="See the commits since the previous release for what changed." \
+              -F draft=true --jq .id)
           fi
+          if [ -z "$id" ]; then
+            echo "::error::Couldn't create or find the draft release for $tag."
+            exit 1
+          fi
+          echo "Uploading to draft release $id ($tag)."
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
