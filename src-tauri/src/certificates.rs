@@ -1,6 +1,6 @@
 //! Calibration certificates: the template, issuing and listing them, and writing the
-//! certificate on screen to a PDF with WebView2's own PDF printer, so the file matches
-//! the preview exactly.
+//! certificate on screen to a PDF with the web view's own PDF printer (WebView2 on Windows,
+//! WebKitGTK on Linux), so the file matches the preview exactly.
 
 use std::path::{Path, PathBuf};
 
@@ -246,7 +246,76 @@ async fn print_to_pdf(
     .map_err(|e| e.to_string())?
 }
 
-#[cfg(not(windows))]
+/// Linux: WebKitGTK prints the page to GTK's "Print to File" printer, as a PDF, without a
+/// dialog.
+#[cfg(target_os = "linux")]
+async fn print_to_pdf(
+    webview: &Webview,
+    path: &Path,
+    paper: CertificatePaper,
+) -> Result<(), String> {
+    use std::cell::RefCell;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use webkit2gtk::{PrintOperation, PrintOperationExt};
+
+    let (tx, rx) = mpsc::channel::<Result<(), String>>();
+    let uri = gtk::glib::filename_to_uri(path, None)
+        .map_err(|e| e.to_string())?
+        .to_string();
+    let (width, height) = paper.inches();
+    webview
+        .with_webview(move |platform| {
+            // The file printer is named in the desktop's language, from GTK's translations.
+            let printer = gtk::glib::dgettext(Some("gtk30"), "Print to File");
+            let settings = gtk::PrintSettings::new();
+            settings.set_printer(&printer);
+            settings.set("output-file-format", Some("pdf"));
+            settings.set("output-uri", Some(&uri));
+            let size = gtk::PaperSize::new_custom(
+                "polariscal-certificate",
+                "Certificate",
+                width,
+                height,
+                gtk::Unit::Inch,
+            );
+            settings.set_paper_size(&size);
+            settings.set_orientation(gtk::PageOrientation::Portrait);
+            let setup = gtk::PageSetup::new();
+            setup.set_paper_size(&size);
+            setup.set_orientation(gtk::PageOrientation::Portrait);
+            setup.set_top_margin(0.0, gtk::Unit::Inch);
+            setup.set_bottom_margin(0.0, gtk::Unit::Inch);
+            setup.set_left_margin(0.0, gtk::Unit::Inch);
+            setup.set_right_margin(0.0, gtk::Unit::Inch);
+
+            let operation = PrintOperation::new(&platform.inner());
+            operation.set_print_settings(&settings);
+            operation.set_page_setup(&setup);
+            let failed = tx.clone();
+            operation.connect_failed(move |_, e| {
+                let _ = failed.send(Err(e.to_string()));
+            });
+            // Held until printing finishes, then let go. "finished" also follows a failure,
+            // whose message has already been sent.
+            let alive = RefCell::new(Some(operation.clone()));
+            operation.connect_finished(move |_| {
+                let _ = tx.send(Ok(()));
+                alive.borrow_mut().take();
+            });
+            operation.print();
+        })
+        .map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        rx.recv_timeout(Duration::from_secs(60))
+            .unwrap_or_else(|_| Err("PDF printing didn't finish.".to_string()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 async fn print_to_pdf(_: &Webview, _: &Path, _: CertificatePaper) -> Result<(), String> {
-    Err("saving certificates as PDF is only available on Windows.".to_string())
+    Err("saving certificates as PDF isn't available on this system yet.".to_string())
 }

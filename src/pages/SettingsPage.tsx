@@ -20,6 +20,7 @@ import { fieldErrors } from "../lib/forms";
 import { describePasswordRules } from "../lib/password";
 import { roleMeta } from "../lib/permissions";
 import { type ThemeChoice, useTheme } from "../lib/theme";
+import { EXAMPLE_SHARE, onWindows } from "../lib/platform";
 
 function SecurityCard({ settings, onSaved }: { settings?: AppSettings; onSaved: () => void }) {
   const { can, idleLockMinutes, refresh, user } = useAuth();
@@ -432,7 +433,11 @@ function DateFormatCard({ settings, onSaved }: { settings?: AppSettings; onSaved
         ) : (
           <p className="text-sm">
             Dates are shown as <b>{exampleDate(current)}</b>
-            {current === "system" ? " (this PC's Windows region setting)" : ` (${currentInfo?.pattern})`}. An
+            {current === "system"
+              ? onWindows
+                ? " (this PC's Windows region setting)"
+                : " (this computer's region setting)"
+              : ` (${currentInfo?.pattern})`}. An
             administrator can change this.
           </p>
         )}
@@ -441,7 +446,6 @@ function DateFormatCard({ settings, onSaved }: { settings?: AppSettings; onSaved
   );
 }
 
-const EXAMPLE_SHARE = String.raw`\\server\share\PolarisCal`;
 
 type FolderKey = "attachments_root" | "photos_root" | "service_manuals_root" | "documents_root";
 
@@ -538,7 +542,8 @@ function AttachmentsFolderCard({ settings, onSaved }: { settings?: AppSettings; 
         <LockableTitle locked={!isAdmin}>Attachments folders</LockableTitle>
         <Card.Description>
           Files are copied into these folders, in a folder per item, by type. Use network shares (for example
-          {EXAMPLE_SHARE}) that everyone using PolarisCal can reach with the same path.
+          {EXAMPLE_SHARE}) that everyone using PolarisCal can reach with the same path
+          {onWindows ? "" : " (mounted at the same place on every computer)"}.
         </Card.Description>
       </Card.Header>
       <Card.Content>

@@ -142,7 +142,11 @@ fn shared_path(path: &str) -> CmdResult<String> {
     if !Path::new(path).is_absolute() {
         return Err(CommandError::from(polaris_core::Error::validation(
             "shared_settings_file",
-            "Use a full path such as \\\\server\\share\\PolarisCal\\polariscal-connection.json.",
+            if cfg!(windows) {
+                r"Use a full path such as \\server\share\PolarisCal\polariscal-connection.json."
+            } else {
+                "Use a full path such as /mnt/polariscal/polariscal-connection.json."
+            },
         )));
     }
     Ok(path.to_string())

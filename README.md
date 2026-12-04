@@ -1,6 +1,6 @@
 # PolarisCal
 
-Calibration tracking for Windows. PolarisCal keeps track of instruments and systems (manufacturer,
+Calibration tracking for Windows and Linux. PolarisCal keeps track of instruments and systems (manufacturer,
 model, serial number, location, department, owner, warranty, and calibration schedule) along with
 the calibration records for each one: when it was calibrated, by whom, at what cost, the certificate
 number, and its condition as received and as returned.
@@ -35,6 +35,21 @@ One way to install them:
 winget install Rustlang.Rustup OpenJS.NodeJS.LTS
 winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 ```
+
+### Prerequisites (Linux)
+
+* [Rust](https://rustup.rs) (stable) and [Node.js](https://nodejs.org) LTS
+* WebKitGTK 4.1 and the libraries Tauri links. On Arch-based systems (including CachyOS):
+
+  ```sh
+  sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl appmenu-gtk-module libappindicator-gtk3 librsvg xdotool
+  ```
+
+  On Debian or Ubuntu:
+
+  ```sh
+  sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+  ```
 
 ### Run
 
@@ -86,16 +101,17 @@ $env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\polariscal-updater.key
 npm run tauri build
 ```
 
-The `.msi` (per-machine, for IT deployment) and NSIS `.exe` (per-user, used by auto-update)
-installers are written to `target/release/bundle/`. They aren't code-signed yet, so Windows
-SmartScreen warns on first install.
+On Windows, the `.msi` (per-machine, for IT deployment) and NSIS `.exe` (per-user, used by
+auto-update) installers are written to `target/release/bundle/`. They aren't code-signed yet, so
+Windows SmartScreen warns on first install. On Linux, the build writes an AppImage (runs on any
+distribution, and updates itself), a `.deb`, and an `.rpm`.
 
 ### Release a version
 
 1. Raise `version` under `[workspace.package]` in `Cargo.toml` (the app takes its version from there).
 2. Commit, then tag and push: `git tag v0.2.0` and `git push origin v0.2.0`.
-3. The **Release** workflow builds the installers and update files and attaches them to a draft
-   GitHub release. Edit its notes and publish it.
+3. The **Release** workflow builds the Windows and Linux installers and update files and attaches
+   them to a draft GitHub release. Edit its notes and publish it.
 
 Installed copies check `https://github.com/shadowmane/PolarisCal/releases/latest/download/latest.json`
 when they start (an administrator can turn this off in Settings) and offer to install the new

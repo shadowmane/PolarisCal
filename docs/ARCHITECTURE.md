@@ -443,9 +443,21 @@ certificate; to include it in a later copy, attach the file again.
 
 ## Installers and updates
 
-`npm run tauri build` produces a per-machine `.msi` for IT deployment and a per-user NSIS `.exe`.
-Pushing a `v*` tag runs the **Release** workflow, which builds both plus update bundles signed with
-the updater key and a `latest.json`, and attaches them to a draft GitHub release.
+PolarisCal runs on **Windows** (WebView2) and **Linux** (WebKitGTK) from the same code; CI builds,
+lints, and tests on both. `npm run tauri build` produces, on Windows, a per-machine `.msi` for IT
+deployment and a per-user NSIS `.exe`; on Linux, an AppImage, a `.deb`, and an `.rpm`. Pushing a
+`v*` tag runs the **Release** workflow: it creates one draft release, builds both systems'
+installers (signed with the updater key) into it, then writes `latest.json` with an entry per
+installer type (`windows-x86_64-msi`, `windows-x86_64-nsis`, `linux-x86_64-appimage`, and `deb`/`rpm`
+when they're signed), so every install updates from the same release with the kind of file it was
+installed from. On Linux, the AppImage is the one to use on distributions without dpkg or rpm (Arch,
+CachyOS); `.deb` and `.rpm` updates ask for an administrator password.
+
+What differs by system: certificate PDFs are printed by WebView2's PDF printer on Windows and by
+WebKitGTK through GTK's "Print to File" printer on Linux; Windows sign-in to SQL Server exists only
+on Windows (Linux offers a SQL Server account); example paths use `\\server\share` or `/mnt/...`;
+and on Linux, WebKitGTK's DMA-BUF renderer is turned off at startup (it shows a blank window on some
+graphics drivers) unless `WEBKIT_DISABLE_DMABUF_RENDERER` is already set.
 
 The app checks that `latest.json` on GitHub once per launch (unless an administrator turns checks
 off in Settings, for example where IT deploys updates) and in Settings on request. A new version is

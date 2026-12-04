@@ -20,8 +20,9 @@ import {
 } from "../lib/database";
 import { type FieldErrors, fieldErrors } from "../lib/forms";
 import { NumberInput, SelectInput, SwitchInput, TextInput } from "./fields";
+import { exampleShareFile, onWindows } from "../lib/platform";
 
-const EXAMPLE_SHARED_FILE = String.raw`\\server\share\PolarisCal\polariscal-connection.json`;
+const EXAMPLE_SHARED_FILE = exampleShareFile("polariscal-connection.json");
 
 function message(e: unknown): string {
   return e instanceof ApiError ? e.message : String(e);
@@ -164,12 +165,23 @@ function ServerFields({
             })
           }
           options={[
+            // Windows sign-in only works on Windows; elsewhere it's listed only if already chosen.
+            ...(onWindows || auth.method === "windows"
+              ? [
+                  {
+                    id: "windows" as const,
+                    label: "Windows login",
+                    description: onWindows
+                      ? "Each person's own Windows account. No password is stored."
+                      : "Only works on Windows computers. Use a SQL Server account here.",
+                  },
+                ]
+              : []),
             {
-              id: "windows",
-              label: "Windows login",
-              description: "Each person's own Windows account. No password is stored.",
+              id: "password" as const,
+              label: "SQL Server account",
+              description: "A username and password stored in the settings.",
             },
-            { id: "password", label: "SQL Server account", description: "A username and password stored in the settings." },
           ]}
           error={errors.auth}
           isRequired
@@ -177,7 +189,9 @@ function ServerFields({
       ) : (
         <p className="text-xs text-muted">
           {value.backend === "postgres"
-            ? "PostgreSQL doesn't support Windows login from PolarisCal. Use a database account. Leave the password blank to use the one saved in this Windows user's pgpass.conf."
+            ? `PostgreSQL doesn't support Windows login from PolarisCal. Use a database account. Leave the password blank to use the one saved in ${
+                onWindows ? "this Windows user's pgpass.conf" : "~/.pgpass"
+              }.`
             : "MySQL and MariaDB don't support Windows login from PolarisCal. Use a database account."}
         </p>
       )}

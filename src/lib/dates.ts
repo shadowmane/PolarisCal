@@ -1,6 +1,7 @@
 // The organization's date format (an admin setting), shared by every date display.
 
 import { useSyncExternalStore } from "react";
+import { onWindows } from "./platform";
 
 export type DateFormatId =
   | "system"
@@ -22,7 +23,11 @@ export type DateFormatId =
  * English locale that writes dates in that order, so the placeholders stay in English.
  */
 export const DATE_FORMATS: { id: DateFormatId; pattern: string; usedIn: string; inputLocale?: string }[] = [
-  { id: "system", pattern: "Windows region setting", usedIn: "Each PC shows dates its own way" },
+  {
+    id: "system",
+    pattern: onWindows ? "Windows region setting" : "System region setting",
+    usedIn: "Each computer shows dates its own way",
+  },
   { id: "mdy_numeric", pattern: "MM/DD/YYYY", usedIn: "United States", inputLocale: "en-US" },
   { id: "mdy_medium", pattern: "Mon D, YYYY", usedIn: "United States", inputLocale: "en-US" },
   { id: "mdy_long", pattern: "Month D, YYYY", usedIn: "United States", inputLocale: "en-US" },

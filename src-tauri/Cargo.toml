@@ -39,6 +39,11 @@ tauri-plugin-process = "2"
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_Foundation"] }
 
+# WebKitGTK's printer, for certificates on Linux (the same versions Tauri uses).
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+webkit2gtk = { version = "2.0", features = ["v2_40"] }
+
 [dev-dependencies]
 tempfile.workspace = true
 tokio.workspace = true
